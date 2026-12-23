@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import "./AuctionPage.css";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const API_URL = import.meta.env.VITE_API_URL || "https://bidxi.onrender.com";
 const MIN_BID_INCREMENT = 0.25;
 const DEFAULT_PLAYER_IMAGE = "/images/default-player.png";
 

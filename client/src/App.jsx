@@ -63,7 +63,7 @@ function Home() {
 
     try {
       const response = await fetch(
-        `http://localhost:5000/api/rooms/${code}/join`,
+        `https://bidxi.onrender.com/api/rooms/${code}/join`,
         {
           method: "POST",
           headers: {

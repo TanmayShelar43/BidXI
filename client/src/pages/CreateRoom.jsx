@@ -44,7 +44,7 @@ export default function CreateRoom() {
     setLoading(true);
 
     try {
-      const response = await fetch("http://localhost:5000/api/rooms", {
+      const response = await fetch("https://bidxi.onrender.com/api/rooms", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
