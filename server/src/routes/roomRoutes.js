@@ -53,13 +53,14 @@ router.post(
 // AUCTION START
 router.post("/:roomCode/auction/start", async (req, res) => {
   try {
-    const { guestId } = req.body;
+    const { guestId, players } = req.body;
     const io = req.app.get("io");
 
     const room = await startAuction(
       req.params.roomCode,
       guestId,
-      io
+      io,
+      players
     );
 
     res.status(200).json({

@@ -80,15 +80,10 @@ function schedulePlayerExpiry(roomCode, io, timerEndsAt) {
         ? new Date(room.auction.timerEndsAt).getTime()
         : 0;
 
-      // Ignore outdated timer callbacks.
       if (latestEnd !== expectedEnd) return;
 
       if (Date.now() < expectedEnd) {
-        schedulePlayerExpiry(
-          key,
-          io,
-          room.auction.timerEndsAt
-        );
+        schedulePlayerExpiry(key, io, room.auction.timerEndsAt);
         return;
       }
 
@@ -247,12 +242,11 @@ async function finishCurrentPlayer(room, io) {
   await room.save();
   emitRoomUpdate(io, room);
 
-  // Keep SOLD/UNSOLD announcement visible.
   scheduleNextPlayer(room.roomCode, io);
 }
 
 // START AUCTION
-async function startAuction(roomCode, guestId, io) {
+async function startAuction(roomCode, guestId, io, players = []) {
   const key = roomCode.toUpperCase();
 
   return runExclusive(key, async () => {
@@ -272,9 +266,18 @@ async function startAuction(roomCode, guestId, io) {
       throw new Error("Auction has already started.");
     }
 
-    if (!room.players.length) {
+    // Save the player list received from the frontend.
+    if (
+      (!room.players || room.players.length === 0) &&
+      Array.isArray(players) &&
+      players.length > 0
+    ) {
+      room.players = players;
+    }
+
+    if (!room.players || room.players.length === 0) {
       throw new Error(
-        "Upload the player list before starting."
+        "No players available. Please add players before starting."
       );
     }
 
@@ -288,7 +291,6 @@ async function startAuction(roomCode, guestId, io) {
       );
     }
 
-    // Ensure the saved room setting is also 30 seconds.
     room.settings.bidTimer = DEFAULT_BID_TIMER;
 
     room.status = "auction";
@@ -332,12 +334,9 @@ async function placeBid(roomCode, guestId, amount, io) {
     );
 
     if (!bidder || !bidder.franchise) {
-      throw new Error(
-        "Select a franchise before bidding."
-      );
+      throw new Error("Select a franchise before bidding.");
     }
 
-    // Reject consecutive bids from the same franchise.
     if (room.auction.highestBidder) {
       const previousBidder = room.participants.find(
         (participant) =>
@@ -354,8 +353,6 @@ async function placeBid(roomCode, guestId, amount, io) {
       }
     }
 
-    // During pause, bids remain open.
-    // During normal bidding, reject expired bids.
     if (
       !room.auction.isPaused &&
       room.auction.timerEndsAt &&
@@ -399,8 +396,6 @@ async function placeBid(roomCode, guestId, amount, io) {
     room.auction.currentBid = bidAmount;
     room.auction.highestBidder = guestId;
 
-    // Every valid bid resets timer to 30 seconds,
-    // except when auction is paused.
     if (!room.auction.isPaused) {
       startPlayerTimer(room, io);
     }
@@ -501,7 +496,6 @@ async function resumeAuction(roomCode, guestId, io) {
       throw new Error("No active player to resume.");
     }
 
-    // Resume with a fresh 30-second timer.
     startPlayerTimer(room, io);
 
     await room.save();
