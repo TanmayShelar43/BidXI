@@ -1,4 +1,3 @@
-
 import { io } from "socket.io-client";
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
@@ -11,12 +10,58 @@ import {
   LoaderCircle,
   CheckCircle2,
   LockKeyhole,
-  Upload,
-  FileSpreadsheet,
 } from "lucide-react";
 import "./RoomPage.css";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+
+const DEFAULT_PLAYERS = [
+  // Set 1 - Marquee Batters
+  { set: "Set 1", category: "Marquee Batters", playerName: "Virat Kohli", role: "Right Handed Batter", country: "India", basePrice: 2.0, imagePath: "virat.jpg" },
+  { set: "Set 1", category: "Marquee Batters", playerName: "Rohit Sharma", role: "Right Handed Batter", country: "India", basePrice: 2.0, imagePath: "rohit.jpg" },
+  { set: "Set 1", category: "Marquee Batters", playerName: "AB de Villiers", role: "Right Handed Batter", country: "South Africa", basePrice: 2.0, imagePath: "abd.jpg" },
+  { set: "Set 1", category: "Marquee Batters", playerName: "Suryakumar Yadav", role: "Right Handed Batter", country: "India", basePrice: 2.0, imagePath: "sky.jpg" },
+
+  // Set 2 - Batters
+  { set: "Set 2", category: "Batters", playerName: "Shubman Gill", role: "Right Handed Batter", country: "India", basePrice: 2.0, imagePath: "gill.jpg" },
+  { set: "Set 2", category: "Batters", playerName: "Yashasvi Jaiswal", role: "Left Handed Batter", country: "India", basePrice: 2.0, imagePath: "jaiswal.jpg" },
+  { set: "Set 2", category: "Batters", playerName: "Chris Gayle", role: "Left Handed Batter", country: "West Indies", basePrice: 2.0, imagePath: "gayle.jpg" },
+  { set: "Set 2", category: "Batters", playerName: "Suresh Raina", role: "Left Handed Batter", country: "India", basePrice: 1.5, imagePath: "raina.jpg" },
+  { set: "Set 2", category: "Batters", playerName: "Shreyas Iyer", role: "Right Handed Batter", country: "India", basePrice: 1.5, imagePath: "shreyas.jpg" },
+  { set: "Set 2", category: "Batters", playerName: "Ruturaj Gaikwad", role: "Right Handed Batter", country: "India", basePrice: 1.5, imagePath: "ruturaj.png" },
+  { set: "Set 2", category: "Batters", playerName: "Rinku Singh", role: "Left Handed Batter", country: "India", basePrice: 1.0, imagePath: "rinku.jpg" },
+  { set: "Set 2", category: "Batters", playerName: "Tilak Varma", role: "Left Handed Batter", country: "India", basePrice: 1.0, imagePath: "tilak.jpg" },
+  { set: "Set 2", category: "Batters", playerName: "David Warner", role: "Left Handed Batter", country: "Australia", basePrice: 2.0, imagePath: "warner.jpg" },
+  { set: "Set 2", category: "Batters", playerName: "Steve Smith", role: "Right Handed Batter", country: "Australia", basePrice: 2.0, imagePath: "smith.jpg" },
+  { set: "Set 2", category: "Batters", playerName: "Travis Head", role: "Left Handed Batter", country: "Australia", basePrice: 2.0, imagePath: "head.jpg" },
+  { set: "Set 2", category: "Batters", playerName: "Joe Root", role: "Right Handed Batter", country: "England", basePrice: 2.0, imagePath: "root.jpg" },
+  { set: "Set 2", category: "Batters", playerName: "Harry Brook", role: "Right Handed Batter", country: "England", basePrice: 2.0, imagePath: "harry brook.jpg" },
+
+  // Set 3 - All-rounders
+  { set: "Set 3", category: "All-rounders", playerName: "Hardik Pandya", role: "Right Handed Batter / Right Arm Fast-Medium", country: "India", basePrice: 2.0, imagePath: "hardik.jpg" },
+  { set: "Set 3", category: "All-rounders", playerName: "Kieron Pollard", role: "Right Handed Batter / Right Arm Medium", country: "West Indies", basePrice: 2.0, imagePath: "pollard.jpg" },
+  { set: "Set 3", category: "All-rounders", playerName: "Andre Russell", role: "Right Handed Batter / Right Arm Fast", country: "West Indies", basePrice: 2.0, imagePath: "russel.jpg" },
+
+  // Set 4 - Wicketkeepers
+  { set: "Set 4", category: "Wicketkeepers", playerName: "MS Dhoni", role: "Right Handed Batter / Wicketkeeper", country: "India", basePrice: 2.0, imagePath: "dhoni.jpg" },
+  { set: "Set 4", category: "Wicketkeepers", playerName: "Phil Salt", role: "Right Handed Batter / Wicketkeeper", country: "England", basePrice: 1.5, imagePath: "salt.webp" },
+
+  // Set 5 - Fast Bowlers
+  { set: "Set 5", category: "Fast Bowlers", playerName: "Jasprit Bumrah", role: "Right Arm Fast", country: "India", basePrice: 2.0, imagePath: "bumrah.jpg" },
+  { set: "Set 5", category: "Fast Bowlers", playerName: "Lasith Malinga", role: "Right Arm Fast", country: "Sri Lanka", basePrice: 2.0, imagePath: "malinga.jpg" },
+  { set: "Set 5", category: "Fast Bowlers", playerName: "Mohammed Shami", role: "Right Arm Fast-Medium", country: "India", basePrice: 2.0, imagePath: "shami.webp" },
+  { set: "Set 5", category: "Fast Bowlers", playerName: "Pat Cummins", role: "Right Arm Fast", country: "Australia", basePrice: 2.0, imagePath: "pat cummins.jpg" },
+  { set: "Set 5", category: "Fast Bowlers", playerName: "Mitchell Starc", role: "Left Arm Fast", country: "Australia", basePrice: 2.0, imagePath: "starc.jpg" },
+  { set: "Set 5", category: "Fast Bowlers", playerName: "Josh Hazlewood", role: "Right Arm Fast-Medium", country: "Australia", basePrice: 2.0, imagePath: "hazlewood.jpg" },
+  { set: "Set 5", category: "Fast Bowlers", playerName: "Trent Boult", role: "Left Arm Fast-Medium", country: "New Zealand", basePrice: 2.0, imagePath: "trent boult.jpg" },
+  { set: "Set 5", category: "Fast Bowlers", playerName: "Jofra Archer", role: "Right Arm Fast", country: "England", basePrice: 2.0, imagePath: "archer.jpg" },
+
+  // Set 6 - Spinners
+  { set: "Set 6", category: "Spinners", playerName: "Kuldeep Yadav", role: "Left Arm Unorthodox Spin", country: "India", basePrice: 2.0, imagePath: "kuldeep.jpg" },
+  { set: "Set 6", category: "Spinners", playerName: "Yuzvendra Chahal", role: "Right Arm Leg Spin", country: "India", basePrice: 2.0, imagePath: "yuzi.jpg" },
+  { set: "Set 6", category: "Spinners", playerName: "Varun Chakravarthy", role: "Right Arm Off Spin", country: "India", basePrice: 1.0, imagePath: "varun.jpg" },
+  { set: "Set 6", category: "Spinners", playerName: "Rashid Khan", role: "Right Arm Leg Spin", country: "Afghanistan", basePrice: 2.0, imagePath: "rashid khan.jpg" },
+];
 
 export default function RoomPage() {
   const { roomCode } = useParams();
@@ -34,12 +79,6 @@ export default function RoomPage() {
   const [guestId] = useState(() =>
     localStorage.getItem("bidxi_guest_id")
   );
-
-  // Excel upload states
-  const [excelFile, setExcelFile] = useState(null);
-  const [uploading, setUploading] = useState(false);
-  const [uploadError, setUploadError] = useState("");
-  const [uploadSuccess, setUploadSuccess] = useState("");
 
   // Start auction states
   const [startingAuction, setStartingAuction] = useState(false);
@@ -64,8 +103,6 @@ export default function RoomPage() {
         setError("");
         setLoading(false);
 
-        // Automatically redirect every participant
-        // when the host starts the auction.
         if (updatedRoom.status === "auction") {
           navigate(`/room/${roomCode}/auction`);
         }
@@ -88,8 +125,6 @@ export default function RoomPage() {
           setRoom(data.room);
           setError("");
 
-          // If auction has already started,
-          // directly open the auction page.
           if (data.room.status === "auction") {
             navigate(`/room/${roomCode}/auction`);
           }
@@ -177,102 +212,6 @@ export default function RoomPage() {
     }
   }
 
-  // Select Excel file
-  function handleExcelChange(event) {
-    const file = event.target.files?.[0];
-
-    setUploadError("");
-    setUploadSuccess("");
-    setExcelFile(null);
-
-    if (!file) return;
-
-    const validExtension = /\.(xlsx|xls)$/i.test(file.name);
-
-    if (!validExtension) {
-      setUploadError("Please select an Excel file (.xlsx or .xls).");
-      event.target.value = "";
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      setUploadError("File size must be less than 5 MB.");
-      event.target.value = "";
-      return;
-    }
-
-    setExcelFile(file);
-  }
-
-  // Upload Excel to backend
-  async function uploadExcel() {
-    if (!excelFile) {
-      setUploadError("Please select an Excel file first.");
-      return;
-    }
-
-    if (!guestId) {
-      setUploadError("Guest ID not found. Please rejoin the room.");
-      return;
-    }
-
-    setUploading(true);
-    setUploadError("");
-    setUploadSuccess("");
-
-    try {
-      const formData = new FormData();
-
-      formData.append("playersFile", excelFile);
-      formData.append("guestId", guestId);
-
-      const response = await fetch(
-        `${API_URL}/api/rooms/${roomCode}/players/upload`,
-        {
-          method: "POST",
-          body: formData,
-        }
-      );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        const details = data.errors?.join("\n");
-
-        throw new Error(
-          details || data.message || "Player upload failed."
-        );
-      }
-
-      setUploadSuccess(
-        `Successfully imported ${data.totalPlayers} players!`
-      );
-
-      // Refresh actual room data from backend.
-      const roomResponse = await fetch(
-        `${API_URL}/api/rooms/${roomCode}`
-      );
-
-      const roomData = await roomResponse.json();
-
-      if (roomResponse.ok) {
-        setRoom(roomData.room);
-      }
-
-      setExcelFile(null);
-
-      const fileInput = document.getElementById("players-excel");
-
-      if (fileInput) {
-        fileInput.value = "";
-      }
-    } catch (err) {
-      setUploadError(err.message);
-    } finally {
-      setUploading(false);
-    }
-  }
-
   // Start auction
   async function startAuction() {
     if (!guestId) {
@@ -291,7 +230,7 @@ export default function RoomPage() {
           headers: {
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ guestId }),
+          body: JSON.stringify({ guestId, players }),
         }
       );
 
@@ -347,7 +286,10 @@ export default function RoomPage() {
   }
 
   const participants = room.participants || [];
-  const players = room.players || [];
+  const players =
+    room.players && room.players.length > 0
+      ? room.players
+      : DEFAULT_PLAYERS;
 
   const franchises = [
     { code: "CSK", name: "Chennai Super Kings", color: "#F5C542" },
@@ -440,84 +382,12 @@ export default function RoomPage() {
           </button>
         </section>
 
-        {/* Excel Player Upload */}
-        {isRoomCreator && room.status === "waiting" && (
-          <section className="lobby-panel">
-            <div className="lobby-panel-heading">
-              <div>
-                <h2>Upload auction players</h2>
-                <p>Import your player list using an Excel file.</p>
-              </div>
-
-              <FileSpreadsheet size={25} />
-            </div>
-
-            <label
-              htmlFor="players-excel"
-              className="lobby-label"
-            >
-              Select Excel file
-            </label>
-
-            <input
-              id="players-excel"
-              type="file"
-              accept=".xlsx,.xls"
-              onChange={handleExcelChange}
-              disabled={uploading}
-            />
-
-            {excelFile && (
-              <p className="lobby-hint">
-                Selected: {excelFile.name}
-              </p>
-            )}
-
-            <button
-              className="lobby-primary"
-              type="button"
-              onClick={uploadExcel}
-              disabled={!excelFile || uploading}
-            >
-              {uploading ? (
-                <>
-                  <LoaderCircle
-                    size={17}
-                    className="lobby-spinner"
-                  />
-                  Uploading...
-                </>
-              ) : (
-                <>
-                  <Upload size={17} />
-                  Upload players
-                </>
-              )}
-            </button>
-
-            {uploadError && (
-              <p
-                className="lobby-error"
-                style={{ whiteSpace: "pre-line" }}
-              >
-                {uploadError}
-              </p>
-            )}
-
-            {uploadSuccess && (
-              <p className="franchise-success">
-                {uploadSuccess}
-              </p>
-            )}
-          </section>
-        )}
-
-        {/* Imported player summary */}
+        {/* Predefined player pool */}
         <section className="lobby-panel">
           <div className="lobby-panel-heading">
             <div>
               <h2>Auction player pool</h2>
-              <p>Players available for this room's auction</p>
+              <p>Default IPL auction roster for this room</p>
             </div>
 
             <span className="lobby-count">
@@ -525,94 +395,92 @@ export default function RoomPage() {
             </span>
           </div>
 
-          {players.length > 0 ? (
-            <div className="lobby-participants">
-              {Object.entries(setSummary).map(([set, count]) => {
-                const setPlayers = players.filter(
-                  (player) => player.set === set
-                );
+          <div className="lobby-participants">
+            {Object.entries(setSummary).map(([set, count]) => {
+              const setPlayers = players.filter(
+                (player) => player.set === set
+              );
+              const category = setPlayers[0]?.category;
 
-                return (
-                  <div
-                    key={set}
-                    style={{ marginBottom: "24px" }}
-                  >
-                    <div className="lobby-setting-row">
-                      <strong>{set}</strong>
-                      <span>{count} players</span>
-                    </div>
-
-                    <div
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns:
-                          "repeat(auto-fill, minmax(220px, 1fr))",
-                        gap: "12px",
-                        marginTop: "12px",
-                      }}
-                    >
-                      {setPlayers.map((player) => (
-                        <div
-                          key={player._id || player.playerName}
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: "12px",
-                            padding: "12px",
-                            borderRadius: "12px",
-                            background: "rgba(255,255,255,0.05)",
-                          }}
-                        >
-                          <img
-                            src={`/players/${encodeURIComponent(
-                              player.imagePath || ""
-                            )}`}
-                            alt={player.playerName}
-                            style={{
-                              width: "58px",
-                              height: "65px",
-                              objectFit: "cover",
-                              borderRadius: "8px",
-                            }}
-                            onError={(e) => {
-                              e.currentTarget.style.visibility = "hidden";
-                            }}
-                          />
-
-                          <div style={{ minWidth: 0 }}>
-                            <strong>{player.playerName}</strong>
-
-                            <p
-                              style={{
-                                margin: "4px 0",
-                                fontSize: "12px",
-                              }}
-                            >
-                              {player.role}
-                            </p>
-
-                            <p
-                              style={{
-                                margin: 0,
-                                fontSize: "12px",
-                              }}
-                            >
-                              {player.country} · ₹{player.basePrice} Cr
-                            </p>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+              return (
+                <div
+                  key={set}
+                  style={{ marginBottom: "24px" }}
+                >
+                  <div className="lobby-setting-row">
+                    <strong>
+                      {set}
+                      {category ? ` · ${category}` : ""}
+                    </strong>
+                    <span>{count} players</span>
                   </div>
-                );
-              })}
-            </div>
-          ) : (
-            <p className="lobby-hint">
-              No players uploaded yet. The room creator can upload
-              the Excel list.
-            </p>
-          )}
+
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns:
+                        "repeat(auto-fill, minmax(220px, 1fr))",
+                      gap: "12px",
+                      marginTop: "12px",
+                    }}
+                  >
+                    {setPlayers.map((player) => (
+                      <div
+                        key={player._id || player.playerName}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "12px",
+                          padding: "12px",
+                          borderRadius: "12px",
+                          background: "rgba(255,255,255,0.05)",
+                        }}
+                      >
+                        <img
+                          src={`/players/${encodeURIComponent(
+                            player.imagePath || ""
+                          )}`}
+                          alt={player.playerName}
+                          style={{
+                            width: "58px",
+                            height: "65px",
+                            objectFit: "cover",
+                            borderRadius: "8px",
+                          }}
+                          onError={(e) => {
+                            e.currentTarget.style.visibility = "hidden";
+                          }}
+                        />
+
+                        <div style={{ minWidth: 0 }}>
+                          <strong>{player.playerName}</strong>
+
+                          <p
+                            style={{
+                              margin: "4px 0",
+                              fontSize: "12px",
+                            }}
+                          >
+                            {player.role}
+                          </p>
+
+                          <p
+                            style={{
+                              margin: 0,
+                              fontSize: "12px",
+                            }}
+                          >
+                            {player.country} · ₹
+                            {Number(player.basePrice).toFixed(2)} Cr
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </section>
 
         {/* Franchise selection */}
@@ -803,8 +671,8 @@ export default function RoomPage() {
             <h2>Ready to start the auction?</h2>
 
             <p>
-              Make sure your players are uploaded and all
-              participants have selected their franchises.
+              Make sure all participants have selected their
+              franchises.
             </p>
 
             <button
@@ -835,11 +703,9 @@ export default function RoomPage() {
 
             {!canStartAuction && (
               <p className="lobby-hint">
-                {players.length === 0
-                  ? "Upload the player list first."
-                  : !allFranchisesSelected
-                    ? "Every participant must select a franchise."
-                    : "Auction is not ready yet."}
+                {!allFranchisesSelected
+                  ? "Every participant must select a franchise."
+                  : "Auction is not ready yet."}
               </p>
             )}
 
