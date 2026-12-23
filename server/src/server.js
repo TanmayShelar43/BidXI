@@ -14,7 +14,7 @@ const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
     origin: [
-      "https://your-bidxi.vercel.app",
+      "https://bid-xi-olive.vercel.app",
       "http://localhost:5173"
     ],
     methods: ["GET", "POST"],
